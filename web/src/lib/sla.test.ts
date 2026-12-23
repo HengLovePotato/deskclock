@@ -21,6 +21,9 @@ describe("clockText", () => {
   it("describes paused and finished clocks", () => {
     expect(clockText(clock({ state: "paused", due_at: null }), now)).toBe("paused");
     expect(clockText(clock({ state: "met", minutes_used: 25 }), now)).toBe("met in 25m");
+    expect(clockText(clock({ state: "met", minutes_used: 0 }), now)).toBe(
+      "met before opening hours",
+    );
     expect(clockText(clock({ state: "missed", minutes_used: 540 }), now)).toBe("missed, took 9h");
   });
 });

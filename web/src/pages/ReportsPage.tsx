@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useReport } from "../api/hooks";
 import type { SlaReport } from "../api/types";
 import { Card, ErrorNotice, Loading, PageHeader, Stat } from "../components/ui";
-import { formatMinutes, percent, priorityLabel } from "../lib/format";
+import { formatHours, percent, priorityLabel } from "../lib/format";
 
 // Validated default categorical slots 1 and 2 (see the dataviz palette): created, resolved.
 const SERIES = { created: "#257de0", resolved: "#f47230" } as const;
@@ -223,7 +223,7 @@ export function ReportsPage() {
               value={
                 data.summary.median_first_response_minutes === null
                   ? "—"
-                  : formatMinutes(data.summary.median_first_response_minutes)
+                  : formatHours(data.summary.median_first_response_minutes)
               }
               hint="business time"
             />
@@ -232,7 +232,7 @@ export function ReportsPage() {
               value={
                 data.summary.median_resolution_minutes === null
                   ? "—"
-                  : formatMinutes(data.summary.median_resolution_minutes)
+                  : formatHours(data.summary.median_resolution_minutes)
               }
               hint="business time, pauses excluded"
             />
@@ -293,7 +293,7 @@ export function ReportsPage() {
                       <td className="px-4 py-2.5 text-right tabular">
                         {a.median_resolution_minutes === null
                           ? "—"
-                          : formatMinutes(a.median_resolution_minutes)}
+                          : formatHours(a.median_resolution_minutes)}
                       </td>
                     </tr>
                   ))}

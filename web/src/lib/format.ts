@@ -13,6 +13,15 @@ export function formatMinutes(total: number): string {
   return `${mins}m`;
 }
 
+/** Business-time durations never roll into days (a "day" isn't 24 business hours): 1500 → "25h". */
+export function formatHours(total: number): string {
+  const m = Math.max(0, Math.round(total));
+  const hours = Math.floor(m / 60);
+  const mins = m % 60;
+  if (hours === 0) return `${mins}m`;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
 /** A policy target in words: 480 → "8h", 2400 → "40h" (business hours read better unrolled). */
 export function formatTarget(minutes: number): string {
   if (minutes % 60 === 0) return `${minutes / 60}h`;

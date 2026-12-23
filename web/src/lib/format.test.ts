@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMinutes, formatTarget, percent, relative } from "./format";
+import { formatHours, formatMinutes, formatTarget, percent, relative } from "./format";
 
 describe("formatMinutes", () => {
   it.each([
@@ -36,5 +36,13 @@ describe("percent", () => {
   it("rounds and handles empty totals", () => {
     expect(percent(2, 3)).toBe("67%");
     expect(percent(0, 0)).toBe("—");
+  });
+});
+
+describe("formatHours", () => {
+  it("never rolls business time into days", () => {
+    expect(formatHours(1500)).toBe("25h");
+    expect(formatHours(245)).toBe("4h 5m");
+    expect(formatHours(20)).toBe("20m");
   });
 });

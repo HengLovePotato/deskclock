@@ -1,7 +1,7 @@
 // Presentation rules for SLA clocks, shared by badges and the ticket page.
 
 import type { ClockState, SlaClock } from "../api/types";
-import { clockLabel, formatMinutes, relative } from "./format";
+import { clockLabel, formatHours, relative } from "./format";
 
 export const clockStyle: Record<ClockState, string> = {
   on_track: "bg-emerald-50 text-emerald-800 ring-emerald-200",
@@ -25,10 +25,11 @@ export function clockText(clock: SlaClock, now: Date = new Date()): string {
     case "paused":
       return "paused";
     case "met":
-      return clock.minutes_used !== null ? `met in ${formatMinutes(clock.minutes_used)}` : "met";
+      if (clock.minutes_used === 0) return "met before opening hours";
+      return clock.minutes_used !== null ? `met in ${formatHours(clock.minutes_used)}` : "met";
     case "missed":
       return clock.minutes_used !== null
-        ? `missed, took ${formatMinutes(clock.minutes_used)}`
+        ? `missed, took ${formatHours(clock.minutes_used)}`
         : "missed";
   }
 }

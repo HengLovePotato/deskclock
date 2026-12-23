@@ -16,7 +16,7 @@ import { ArrowLeftIcon, ClockIcon } from "../components/icons";
 import { Button, Card, ErrorNotice, Loading } from "../components/ui";
 import {
   clockLabel,
-  formatMinutes,
+  formatHours,
   formatTarget,
   fullDateTime,
   priorityLabel,
@@ -56,7 +56,7 @@ function ClockCard({
       </div>
       <p className="mt-1 text-sm tabular">
         {minutesLeft !== null
-          ? `${formatMinutes(minutesLeft)} of business time left`
+          ? `${formatHours(minutesLeft)} of business time left`
           : clockText(clock)}
       </p>
       <p className="mt-1 text-xs opacity-80">
@@ -78,9 +78,10 @@ function describeEvent(e: TicketEvent): string {
     case "priority_changed":
       return `${who} changed priority from ${priorityLabel[e.from_value as keyof typeof priorityLabel] ?? e.from_value} to ${priorityLabel[e.to_value as keyof typeof priorityLabel] ?? e.to_value}`;
     case "assigned":
-      return e.to_value
-        ? `${who} assigned it to ${e.to_value}`
-        : `${who} unassigned ${e.from_value ?? "it"}`;
+      if (!e.to_value) return `${who} unassigned ${e.from_value ?? "it"}`;
+      return e.actor && e.to_value === e.actor.name
+        ? `${who} took it`
+        : `${who} assigned it to ${e.to_value}`;
     case "subject_changed":
       return `${who} renamed it to “${e.to_value}”`;
   }

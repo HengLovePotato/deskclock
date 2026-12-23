@@ -31,7 +31,7 @@ export function TicketList({ tickets, now = new Date() }: { tickets: Ticket[]; n
                     {t.subject}
                   </Link>
                 </td>
-                <td className="px-3 py-3 text-muted">{t.customer.name}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-muted">{t.customer.name}</td>
                 <td className="px-3 py-3">
                   <StatusBadge status={t.status} />
                 </td>
@@ -41,8 +41,10 @@ export function TicketList({ tickets, now = new Date() }: { tickets: Ticket[]; n
                 <td className="px-3 py-3">
                   <SlaPill clock={clock} label={label} now={now} />
                 </td>
-                <td className="px-3 py-3 text-muted">{t.assignee?.name ?? "—"}</td>
-                <td className="px-4 py-3 text-right text-muted tabular">
+                <td className="whitespace-nowrap px-3 py-3 text-muted">
+                  {t.assignee?.name ?? "—"}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-right text-muted tabular">
                   {relative(t.updated_at, now)}
                 </td>
               </tr>
