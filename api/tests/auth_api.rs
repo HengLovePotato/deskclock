@@ -305,3 +305,16 @@ async fn unknown_routes_and_bad_json_get_json_errors(pool: PgPool) {
     let bad_path = app.get("/api/v1/tickets/abc", &cookie).await;
     assert_eq!(bad_path.status, StatusCode::BAD_REQUEST);
 }
+
+#[sqlx::test(migrator = "deskclock_api::MIGRATOR")]
+async fn session_endpoint_reports_the_user_or_null_without_an_error(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let anon = app
+        .request(Method::GET, "/api/v1/auth/session", None, None)
+        .await;
+    assert_eq!(anon.status, StatusCode::OK);
+    assert_eq!(anon.body, json!({"user": null}));
+    let (_, cookie) = app.admin().await;
+    let signed_in = app.get("/api/v1/auth/session", &cookie).await;
+    assert_eq!(signed_in.body["user"]["email"], "admin@example.com");
+}

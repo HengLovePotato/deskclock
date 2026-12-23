@@ -57,6 +57,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/login", post(auth::login))
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
+        .route("/auth/session", get(auth::session))
         .route("/auth/password", post(auth::change_password))
         .route("/users", get(users::list).post(users::create))
         .route("/users/{id}", patch(users::update))

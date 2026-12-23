@@ -82,6 +82,18 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
       security:
       - session: []
+  /api/v1/auth/session:
+    get:
+      tags:
+      - auth
+      summary: Who is signed in, if anyone. Always 200, so the web app can check without logging an error.
+      operationId: session
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
   /api/v1/canned-responses:
     get:
       tags:
@@ -1545,6 +1557,14 @@ components:
       enum:
       - admin
       - agent
+    Session:
+      type: object
+      properties:
+        user:
+          oneOf:
+          - $ref: '#/components/schemas/CurrentUser'
+            description: The signed-in user, or `null` when there is no valid session.
+          - type: 'null'
     SlaClock:
       type: object
       description: One SLA target (first response or resolution) as it stands now.

@@ -50,6 +50,24 @@ pub async fn me(user: CurrentUser) -> Json<CurrentUser> {
     Json(user)
 }
 
+#[derive(serde::Serialize, utoipa::ToSchema)]
+pub struct Session {
+    /// The signed-in user, or `null` when there is no valid session.
+    pub user: Option<CurrentUser>,
+}
+
+/// Who is signed in, if anyone. Always 200, so the web app can check without logging an error.
+#[utoipa::path(get, path = "/api/v1/auth/session", tag = "auth",
+    responses((status = 200, body = Session)))]
+pub async fn session(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> AppResult<Json<Session>> {
+    Ok(Json(Session {
+        user: auth::user_from_headers(&state, &headers).await?,
+    }))
+}
+
 /// Change your own password; your other sessions are signed out.
 #[utoipa::path(post, path = "/api/v1/auth/password", tag = "auth", security(("session" = [])),
     request_body = PasswordChange,

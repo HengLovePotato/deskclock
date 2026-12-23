@@ -40,7 +40,7 @@ impl Modify for SessionCookie {
     ),
     paths(
         http::public::health, http::public::workspace, http::public::submit,
-        http::auth::login, http::auth::logout, http::auth::me, http::auth::change_password,
+        http::auth::login, http::auth::logout, http::auth::me, http::auth::session, http::auth::change_password,
         http::users::list, http::users::create, http::users::update,
         http::customers::list, http::customers::create, http::customers::get, http::customers::update,
         http::customers::delete,
@@ -65,7 +65,7 @@ impl Modify for SessionCookie {
         canned::CannedResponse, canned::CannedInput,
         reports::Dashboard, reports::StatusCounts, reports::Compliance, reports::SlaReport,
         reports::ReportSummary, reports::PriorityRow, reports::AgentRow, reports::DailyRow,
-        http::public::Health, http::public::PublicWorkspace, http::public::PublicRequest, http::public::PublicReceipt,
+        http::auth::Session, http::public::Health, http::public::PublicWorkspace, http::public::PublicRequest, http::public::PublicReceipt,
     )),
     modifiers(&SessionCookie),
     tags(

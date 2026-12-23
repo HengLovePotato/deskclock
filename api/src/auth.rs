@@ -108,6 +108,25 @@ impl CurrentUser {
     }
 }
 
+/// Looks up the signed-in user for a request, if its session cookie is valid.
+pub async fn user_from_headers(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> AppResult<Option<CurrentUser>> {
+    let Some(token) = token_from_headers(headers) else {
+        return Ok(None);
+    };
+    Ok(sqlx::query_as::<_, CurrentUser>(
+        "SELECT u.id, u.email, u.name, u.role
+           FROM sessions s
+           JOIN users u ON u.id = s.user_id
+          WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active",
+    )
+    .bind(hash_token(&token))
+    .fetch_optional(&state.pool)
+    .await?)
+}
+
 impl FromRequestParts<AppState> for CurrentUser {
     type Rejection = AppError;
 
@@ -115,17 +134,9 @@ impl FromRequestParts<AppState> for CurrentUser {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token = token_from_headers(&parts.headers).ok_or(AppError::Unauthenticated)?;
-        let user = sqlx::query_as::<_, CurrentUser>(
-            "SELECT u.id, u.email, u.name, u.role
-               FROM sessions s
-               JOIN users u ON u.id = s.user_id
-              WHERE s.token_hash = $1 AND s.expires_at > now() AND u.active",
-        )
-        .bind(hash_token(&token))
-        .fetch_optional(&state.pool)
-        .await?;
-        user.ok_or(AppError::Unauthenticated)
+        user_from_headers(state, &parts.headers)
+            .await?
+            .ok_or(AppError::Unauthenticated)
     }
 }
 
