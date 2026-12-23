@@ -1,0 +1,1929 @@
+openapi: 3.1.0
+info:
+  title: Deskclock API
+  description: A small-team helpdesk where every ticket carries first-response and resolution SLA clocks measured in business hours.
+  license:
+    name: MIT
+    identifier: MIT
+  version: 0.1.0
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+      - auth
+      summary: Sign in with email and password; sets the session cookie.
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Signed in; `Set-Cookie` carries the session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '422':
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - auth
+      summary: 'Sign out: deletes the session and clears the cookie.'
+      operationId: logout
+      responses:
+        '204':
+          description: Signed out
+  /api/v1/auth/me:
+    get:
+      tags:
+      - auth
+      summary: The signed-in user.
+      operationId: me
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/auth/password:
+    post:
+      tags:
+      - auth
+      summary: Change your own password; your other sessions are signed out.
+      operationId: change_password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+        required: true
+      responses:
+        '204':
+          description: Password changed
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/canned-responses:
+    get:
+      tags:
+      - canned responses
+      operationId: list
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CannedResponse'
+      security:
+      - session: []
+    post:
+      tags:
+      - canned responses
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CannedInput'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CannedResponse'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/canned-responses/{id}:
+    delete:
+      tags:
+      - canned responses
+      summary: Delete a canned response (its author or an admin).
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+    patch:
+      tags:
+      - canned responses
+      summary: Edit a canned response (its author or an admin).
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CannedInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CannedResponse'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/customers:
+    get:
+      tags:
+      - customers
+      summary: Search customers.
+      operationId: list
+      parameters:
+      - name: q
+        in: query
+        description: Matches name, email or company.
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: At most 200 (default 100).
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Customer'
+      security:
+      - session: []
+    post:
+      tags:
+      - customers
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/customers/{id}:
+    get:
+      tags:
+      - customers
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+    delete:
+      tags:
+      - customers
+      summary: Delete a customer who has no tickets (admins only).
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+    patch:
+      tags:
+      - customers
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/dashboard:
+    get:
+      tags:
+      - reports
+      summary: Queue counts, the tickets that need attention now, and 30-day SLA compliance.
+      operationId: dashboard
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+      security:
+      - session: []
+  /api/v1/health:
+    get:
+      tags:
+      - meta
+      summary: Liveness and database connectivity.
+      operationId: health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/public/requests:
+    post:
+      tags:
+      - public
+      summary: Submit a support request without an account (the public form).
+      operationId: submit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicReceipt'
+        '404':
+          description: Intake disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+  /api/v1/public/workspace:
+    get:
+      tags:
+      - public
+      summary: The workspace name shown on the public request form.
+      operationId: workspace
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicWorkspace'
+  /api/v1/reports/sla:
+    get:
+      tags:
+      - reports
+      summary: SLA compliance by priority and agent, medians, and daily volume.
+      operationId: sla
+      parameters:
+      - name: days
+        in: query
+        description: Window in days, 7–365 (default 30).
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlaReport'
+      security:
+      - session: []
+  /api/v1/settings:
+    get:
+      tags:
+      - settings
+      operationId: get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceSettings'
+      security:
+      - session: []
+    put:
+      tags:
+      - settings
+      summary: Update the workspace name, time zone, at-risk threshold and auto-close period (admins only).
+      operationId: put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceSettings'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceSettings'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/settings/business-hours:
+    get:
+      tags:
+      - settings
+      operationId: get_hours
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessHours'
+      security:
+      - session: []
+    put:
+      tags:
+      - settings
+      summary: Replace the weekly opening hours (admins only). Deadlines of unclosed tickets are recomputed.
+      operationId: put_hours
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessHours'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessHours'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/settings/holidays:
+    get:
+      tags:
+      - settings
+      operationId: list_holidays
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Holiday'
+      security:
+      - session: []
+    post:
+      tags:
+      - settings
+      operationId: add_holiday
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewHoliday'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/settings/holidays/{id}:
+    delete:
+      tags:
+      - settings
+      operationId: delete_holiday
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/settings/sla-policies:
+    get:
+      tags:
+      - settings
+      operationId: list_policies
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlaPolicy'
+      security:
+      - session: []
+    put:
+      tags:
+      - settings
+      summary: Update SLA targets per priority (admins only). Deadlines of unclosed tickets are recomputed.
+      operationId: put_policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/SlaPolicy'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlaPolicy'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/tickets:
+    get:
+      tags:
+      - tickets
+      summary: List and filter tickets (the queues).
+      operationId: list
+      parameters:
+      - name: status
+        in: query
+        description: 'Comma-separated statuses, e.g. `new,open,pending`. Default: everything but closed.'
+        required: false
+        schema:
+          type: string
+      - name: priority
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Priority'
+      - name: assignee
+        in: query
+        description: '`me`, `unassigned` or a user id.'
+        required: false
+        schema:
+          type: string
+      - name: customer_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: sla
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - breached
+          - at_risk
+      - name: q
+        in: query
+        description: Matches the subject, the customer's name or email, or the ticket number.
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - due
+          - updated
+          - created
+      - name: page
+        in: query
+        description: 1-based page number.
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: per_page
+        in: query
+        description: Page size, 1–100 (default 25).
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPage'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+    post:
+      tags:
+      - tickets
+      summary: Create a ticket on a customer's behalf (phone, email).
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTicket'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/tickets/{id}:
+    get:
+      tags:
+      - tickets
+      summary: A ticket with its conversation, timeline and SLA details.
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        description: Ticket number
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+    patch:
+      tags:
+      - tickets
+      summary: Change the subject, priority or assignee.
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        description: Ticket number
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketPatch'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/tickets/{id}/messages:
+    post:
+      tags:
+      - tickets
+      summary: Reply to the customer, add an internal note, or log a customer message.
+      operationId: add_message
+      parameters:
+      - name: id
+        in: path
+        description: Ticket number
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewMessage'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/tickets/{id}/status:
+    post:
+      tags:
+      - tickets
+      summary: Move the ticket through its lifecycle.
+      operationId: change_status
+      parameters:
+      - name: id
+        in: path
+        description: Ticket number
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        '409':
+          description: Transition not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/users:
+    get:
+      tags:
+      - team
+      summary: The team (any signed-in member can list it, e.g. to assign tickets).
+      operationId: list
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+      security:
+      - session: []
+    post:
+      tags:
+      - team
+      summary: Add a team member (admins only).
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUser'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+  /api/v1/users/{id}:
+    patch:
+      tags:
+      - team
+      summary: Rename, change role, deactivate or reset the password of a team member (admins only).
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPatch'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: Would leave no active admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - session: []
+components:
+  schemas:
+    AgentRow:
+      type: object
+      required:
+      - resolved
+      - resolution_met
+      properties:
+        agent:
+          oneOf:
+          - $ref: '#/components/schemas/UserRef'
+            description: '`null` for tickets resolved while unassigned.'
+          - type: 'null'
+        median_resolution_minutes:
+          type:
+          - number
+          - 'null'
+          format: double
+        resolution_met:
+          type: integer
+          format: int64
+        resolved:
+          type: integer
+          format: int64
+    AuthorType:
+      type: string
+      description: Who wrote a ticket message.
+      enum:
+      - agent
+      - customer
+    BusinessDay:
+      type: object
+      required:
+      - weekday
+      properties:
+        closes:
+          type:
+          - string
+          - 'null'
+          description: Closing time as `HH:MM`, or `null` when closed all day.
+        opens:
+          type:
+          - string
+          - 'null'
+          description: Opening time as `HH:MM`, or `null` when closed all day.
+        weekday:
+          type: integer
+          format: int32
+          description: 0 = Monday … 6 = Sunday.
+    BusinessHours:
+      type: object
+      required:
+      - days
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessDay'
+          description: Always seven entries, Monday first.
+    CannedInput:
+      type: object
+      required:
+      - title
+      - body
+      properties:
+        body:
+          type: string
+        title:
+          type: string
+    CannedResponse:
+      type: object
+      required:
+      - id
+      - title
+      - body
+      - updated_at
+      properties:
+        body:
+          type: string
+        created_by:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_by_name:
+          type:
+          - string
+          - 'null'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    Channel:
+      type: string
+      description: Where a ticket came from.
+      enum:
+      - web
+      - email
+      - phone
+    ClockState:
+      type: string
+      description: How a single SLA target (first response or resolution) currently stands.
+      enum:
+      - on_track
+      - at_risk
+      - breached
+      - paused
+      - met
+      - missed
+    Compliance:
+      type: object
+      required:
+      - first_response_met
+      - first_response_total
+      - resolution_met
+      - resolution_total
+      properties:
+        first_response_met:
+          type: integer
+          format: int64
+        first_response_total:
+          type: integer
+          format: int64
+        resolution_met:
+          type: integer
+          format: int64
+        resolution_total:
+          type: integer
+          format: int64
+    CurrentUser:
+      type: object
+      description: The signed-in team member, resolved from the session cookie.
+      required:
+      - id
+      - email
+      - name
+      - role
+      properties:
+        email:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    Customer:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - notes
+      - created_at
+      - open_tickets
+      - total_tickets
+      properties:
+        company:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+        email:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        notes:
+          type: string
+        open_tickets:
+          type: integer
+          format: int64
+          description: Tickets that aren't resolved or closed.
+        total_tickets:
+          type: integer
+          format: int64
+    CustomerInput:
+      type: object
+      required:
+      - name
+      - email
+      properties:
+        company:
+          type:
+          - string
+          - 'null'
+        email:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+    CustomerRef:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      properties:
+        company:
+          type:
+          - string
+          - 'null'
+        email:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    DailyRow:
+      type: object
+      required:
+      - day
+      - created
+      - resolved
+      properties:
+        created:
+          type: integer
+          format: int64
+        day:
+          type: string
+          format: date
+          description: A date in the workspace time zone.
+        resolved:
+          type: integer
+          format: int64
+    Dashboard:
+      type: object
+      required:
+      - counts
+      - mine
+      - unassigned
+      - at_risk
+      - breached
+      - breached_tickets
+      - at_risk_tickets
+      - my_queue
+      - compliance_30d
+      properties:
+        at_risk:
+          type: integer
+          format: int64
+        at_risk_tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        breached:
+          type: integer
+          format: int64
+        breached_tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+          description: Up to five of each, soonest deadline first.
+        compliance_30d:
+          $ref: '#/components/schemas/Compliance'
+          description: SLA results for targets completed in the last 30 days.
+        counts:
+          $ref: '#/components/schemas/StatusCounts'
+        mine:
+          type: integer
+          format: int64
+          description: Unfinished tickets assigned to the signed-in user.
+        my_queue:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        unassigned:
+          type: integer
+          format: int64
+    ErrorBody:
+      type: object
+      description: Error payload returned by every endpoint.
+      required:
+      - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+    ErrorDetail:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          description: Stable, machine-readable code, e.g. `validation_failed`.
+        fields:
+          type:
+          - object
+          - 'null'
+          description: Per-field messages for `validation_failed`.
+          additionalProperties:
+            type: string
+          propertyNames:
+            type: string
+        message:
+          type: string
+          description: Human-readable explanation.
+    Health:
+      type: object
+      required:
+      - status
+      - database
+      properties:
+        database:
+          type: string
+        status:
+          type: string
+    Holiday:
+      type: object
+      required:
+      - id
+      - day
+      - name
+      properties:
+        day:
+          type: string
+          format: date
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    Message:
+      type: object
+      required:
+      - id
+      - author_type
+      - internal
+      - body
+      - created_at
+      properties:
+        author:
+          oneOf:
+          - $ref: '#/components/schemas/UserRef'
+            description: The agent who wrote it (agents only).
+          - type: 'null'
+        author_type:
+          $ref: '#/components/schemas/AuthorType'
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        internal:
+          type: boolean
+          description: Internal notes are visible to the team only.
+    MinutesLeft:
+      type: object
+      description: Business minutes left before each running clock is due.
+      properties:
+        first_response:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        resolution:
+          type:
+          - integer
+          - 'null'
+          format: int64
+    NewHoliday:
+      type: object
+      required:
+      - day
+      - name
+      properties:
+        day:
+          type: string
+          format: date
+        name:
+          type: string
+    NewMessage:
+      type: object
+      required:
+      - kind
+      - body
+      properties:
+        body:
+          type: string
+        kind:
+          $ref: '#/components/schemas/NewMessageKind'
+        status:
+          oneOf:
+          - $ref: '#/components/schemas/Status'
+            description: Optionally move the ticket at the same time, e.g. reply and set `pending`.
+          - type: 'null'
+    NewMessageKind:
+      type: string
+      enum:
+      - reply
+      - note
+      - customer
+    NewTicket:
+      type: object
+      required:
+      - subject
+      - message
+      properties:
+        assignee_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        channel:
+          oneOf:
+          - $ref: '#/components/schemas/Channel'
+          - type: 'null'
+        customer_email:
+          type:
+          - string
+          - 'null'
+          description: …or a customer looked up (or created) by email.
+        customer_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: An existing customer…
+        customer_name:
+          type:
+          - string
+          - 'null'
+        message:
+          type: string
+          description: The customer's message that opens the ticket.
+        priority:
+          oneOf:
+          - $ref: '#/components/schemas/Priority'
+          - type: 'null'
+        subject:
+          type: string
+    NewUser:
+      type: object
+      required:
+      - email
+      - name
+      - password
+      - role
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    PasswordChange:
+      type: object
+      required:
+      - current_password
+      - new_password
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+    Priority:
+      type: string
+      description: Ticket priority; each has its own SLA policy.
+      enum:
+      - low
+      - normal
+      - high
+      - urgent
+    PriorityRow:
+      type: object
+      required:
+      - priority
+      - first_response_met
+      - first_response_total
+      - resolution_met
+      - resolution_total
+      properties:
+        first_response_met:
+          type: integer
+          format: int64
+        first_response_total:
+          type: integer
+          format: int64
+        priority:
+          $ref: '#/components/schemas/Priority'
+        resolution_met:
+          type: integer
+          format: int64
+        resolution_total:
+          type: integer
+          format: int64
+    PublicReceipt:
+      type: object
+      required:
+      - ticket_id
+      properties:
+        ticket_id:
+          type: integer
+          format: int64
+          description: The ticket number to quote in follow-ups.
+    PublicRequest:
+      type: object
+      required:
+      - name
+      - email
+      - subject
+      - message
+      properties:
+        email:
+          type: string
+        message:
+          type: string
+        name:
+          type: string
+        subject:
+          type: string
+    PublicWorkspace:
+      type: object
+      required:
+      - name
+      - intake_enabled
+      properties:
+        intake_enabled:
+          type: boolean
+          description: Whether the request form is accepting tickets.
+        name:
+          type: string
+    ReportSummary:
+      type: object
+      required:
+      - first_response_met
+      - first_response_total
+      - resolution_met
+      - resolution_total
+      properties:
+        first_response_met:
+          type: integer
+          format: int64
+        first_response_total:
+          type: integer
+          format: int64
+        median_first_response_minutes:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: Median running minutes to the first reply.
+        median_resolution_minutes:
+          type:
+          - number
+          - 'null'
+          format: double
+          description: Median running minutes to resolution.
+        resolution_met:
+          type: integer
+          format: int64
+        resolution_total:
+          type: integer
+          format: int64
+    Role:
+      type: string
+      description: What a team member may do. Admins manage the team, the calendar and SLA policies.
+      enum:
+      - admin
+      - agent
+    SlaClock:
+      type: object
+      description: One SLA target (first response or resolution) as it stands now.
+      required:
+      - state
+      properties:
+        at_risk_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the clock turns at risk.
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the target was completed (first reply sent, or ticket resolved).
+        due_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the target is (or was) due; `null` while the clock is paused.
+        minutes_used:
+          type:
+          - integer
+          - 'null'
+          format: int32
+          description: Running minutes used, once completed.
+        state:
+          $ref: '#/components/schemas/ClockState'
+    SlaFilter:
+      type: string
+      enum:
+      - breached
+      - at_risk
+    SlaPolicy:
+      type: object
+      required:
+      - priority
+      - first_response_minutes
+      - resolution_minutes
+      - business_hours_only
+      properties:
+        business_hours_only:
+          type: boolean
+          description: When false the clock runs 24/7 instead of only in business hours.
+        first_response_minutes:
+          type: integer
+          format: int32
+          description: Minutes until the first public reply is due.
+        priority:
+          $ref: '#/components/schemas/Priority'
+        resolution_minutes:
+          type: integer
+          format: int32
+          description: Minutes of running time until the ticket should be resolved.
+    SlaReport:
+      type: object
+      required:
+      - days
+      - timezone
+      - summary
+      - by_priority
+      - by_agent
+      - daily
+      properties:
+        by_agent:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentRow'
+        by_priority:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriorityRow'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyRow'
+        days:
+          type: integer
+          format: int64
+        summary:
+          $ref: '#/components/schemas/ReportSummary'
+        timezone:
+          type: string
+    Status:
+      type: string
+      enum:
+      - new
+      - open
+      - pending
+      - resolved
+      - closed
+    StatusChange:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+    StatusCounts:
+      type: object
+      required:
+      - new
+      - open
+      - pending
+      - resolved
+      properties:
+        new:
+          type: integer
+          format: int64
+        open:
+          type: integer
+          format: int64
+        pending:
+          type: integer
+          format: int64
+        resolved:
+          type: integer
+          format: int64
+    Ticket:
+      type: object
+      required:
+      - id
+      - subject
+      - status
+      - priority
+      - channel
+      - customer
+      - created_at
+      - updated_at
+      - first_response
+      - resolution
+      properties:
+        assignee:
+          oneOf:
+          - $ref: '#/components/schemas/UserRef'
+          - type: 'null'
+        channel:
+          $ref: '#/components/schemas/Channel'
+        closed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        customer:
+          $ref: '#/components/schemas/CustomerRef'
+        first_response:
+          $ref: '#/components/schemas/SlaClock'
+        id:
+          type: integer
+          format: int64
+        priority:
+          $ref: '#/components/schemas/Priority'
+        resolution:
+          $ref: '#/components/schemas/SlaClock'
+        resolved_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        status:
+          $ref: '#/components/schemas/Status'
+        subject:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    TicketDetail:
+      type: object
+      required:
+      - ticket
+      - messages
+      - events
+      - allowed_statuses
+      - policy
+      - minutes_left
+      properties:
+        allowed_statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+          description: Statuses the ticket can be moved to from here.
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketEvent'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        minutes_left:
+          $ref: '#/components/schemas/MinutesLeft'
+        policy:
+          $ref: '#/components/schemas/SlaPolicy'
+          description: The SLA policy for the ticket's priority.
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+    TicketEvent:
+      type: object
+      required:
+      - id
+      - kind
+      - created_at
+      properties:
+        actor:
+          oneOf:
+          - $ref: '#/components/schemas/UserRef'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        from_value:
+          type:
+          - string
+          - 'null'
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          description: '`created`, `status_changed`, `priority_changed`, `assigned` or `subject_changed`.'
+        to_value:
+          type:
+          - string
+          - 'null'
+    TicketPage:
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - per_page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        page:
+          type: integer
+          format: int64
+        per_page:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+    TicketPatch:
+      type: object
+      properties:
+        assignee_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: A user id to assign, or `null` to unassign. Omit to leave unchanged.
+        priority:
+          oneOf:
+          - $ref: '#/components/schemas/Priority'
+          - type: 'null'
+        subject:
+          type:
+          - string
+          - 'null'
+    TicketSort:
+      type: string
+      enum:
+      - due
+      - updated
+      - created
+    User:
+      type: object
+      required:
+      - id
+      - email
+      - name
+      - role
+      - active
+      - created_at
+      - open_tickets
+      properties:
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        email:
+          type: string
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        open_tickets:
+          type: integer
+          format: int64
+          description: Tickets assigned to them that aren't resolved or closed.
+        role:
+          $ref: '#/components/schemas/Role'
+    UserPatch:
+      type: object
+      properties:
+        active:
+          type:
+          - boolean
+          - 'null'
+        name:
+          type:
+          - string
+          - 'null'
+        password:
+          type:
+          - string
+          - 'null'
+          description: Sets a new password (admins resetting a teammate's password).
+        role:
+          oneOf:
+          - $ref: '#/components/schemas/Role'
+          - type: 'null'
+    UserRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    WorkspaceSettings:
+      type: object
+      required:
+      - name
+      - timezone
+      - at_risk_percent
+      - auto_close_days
+      properties:
+        at_risk_percent:
+          type: integer
+          format: int32
+          description: A running clock turns "at risk" when this share (%) of its target or less is left.
+        auto_close_days:
+          type: integer
+          format: int32
+          description: Resolved tickets are closed automatically after this many days.
+        name:
+          type: string
+          description: Shown on the public request form and in the app header.
+        timezone:
+          type: string
+          description: IANA time zone the business hours are in, e.g. `Asia/Kuala_Lumpur`.
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: deskclock_session
+      description: 'Opaque session token set by POST /api/v1/auth/login. State-changing requests must also send the `X-Deskclock-CSRF: 1` header.'
+tags:
+- name: auth
+  description: Sign in and sessions
+- name: tickets
+  description: Tickets, conversations and the lifecycle
+- name: customers
+  description: The people who raise tickets
+- name: team
+  description: Team members (agents and admins)
+- name: reports
+  description: Dashboard and SLA compliance
+- name: settings
+  description: Business hours, holidays and SLA policies
+- name: canned responses
+  description: Reusable reply snippets
+- name: public
+  description: The public request form
+- name: meta
+  description: Health
