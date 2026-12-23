@@ -5,7 +5,7 @@ FROM rust:1.97-slim-trixie AS build
 WORKDIR /src
 
 # Cache dependencies separately from the application code.
-COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && echo '' > src/lib.rs \
     && cargo build --release --locked \
     && rm -rf src

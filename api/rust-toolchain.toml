@@ -1,4 +1,6 @@
+# Latest stable Rust with the lint and format tools. The minimum supported
+# version is `rust-version` in Cargo.toml; the Docker image pins its own.
 [toolchain]
-channel = "1.97.0"
+channel = "stable"
 components = ["rustfmt", "clippy"]
 profile = "minimal"
