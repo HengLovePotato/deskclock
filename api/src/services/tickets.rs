@@ -747,7 +747,7 @@ pub async fn get(pool: &PgPool, id: i64, now: DateTime<Utc>) -> AppResult<Ticket
     let messages: Vec<MessageRow> = sqlx::query_as(
         "SELECT m.id, m.author_type, m.author_user_id, u.name AS author_name, m.internal, m.body, m.created_at
            FROM ticket_messages m LEFT JOIN users u ON u.id = m.author_user_id
-          WHERE m.ticket_id = $1 ORDER BY m.created_at, m.id",
+          WHERE m.ticket_id = $1 ORDER BY m.created_at, m.seq",
     )
     .bind(id)
     .fetch_all(&mut *conn)
@@ -766,7 +766,7 @@ pub async fn get(pool: &PgPool, id: i64, now: DateTime<Utc>) -> AppResult<Ticket
     let events: Vec<EventRow> = sqlx::query_as(
         "SELECT e.id, e.kind, e.actor_user_id, u.name AS actor_name, e.from_value, e.to_value, e.created_at
            FROM ticket_events e LEFT JOIN users u ON u.id = e.actor_user_id
-          WHERE e.ticket_id = $1 ORDER BY e.created_at, e.id",
+          WHERE e.ticket_id = $1 ORDER BY e.created_at, e.seq",
     )
     .bind(id)
     .fetch_all(&mut *conn)
