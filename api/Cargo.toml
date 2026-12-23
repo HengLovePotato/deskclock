@@ -1,0 +1,46 @@
+[package]
+name = "deskclock-api"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Deskclock API: a small-team helpdesk with business-hours SLA clocks"
+license = "MIT"
+publish = false
+default-run = "deskclock-api"
+
+[dependencies]
+anyhow = "1.0.105"
+argon2 = "0.6.0"
+axum = "0.8.9"
+base64 = "0.23.1"
+chrono = { version = "0.4.46", features = ["serde"] }
+chrono-tz = "0.10.4"
+rand = "0.10.5"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "uuid", "migrate", "macros", "json"] }
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["full"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["trace", "request-id", "util"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+utoipa = { version = "6.0.0", features = ["axum_extras", "chrono", "uuid", "yaml"] }
+uuid = { version = "1.30.0", features = ["v4", "serde"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+
+# Password hashing is deliberately slow; optimise it even in debug/test builds
+# so the integration suite doesn't spend most of its time inside Argon2.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
