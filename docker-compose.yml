@@ -1,0 +1,45 @@
+# Runs the whole stack: PostgreSQL, the Rust API and the web app (nginx).
+#   docker compose up --build
+#   docker compose run --rm api seed      # load the demo data (wipes the database)
+# Then open http://localhost:8080
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-deskclock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deskclock}
+      POSTGRES_DB: ${POSTGRES_DB:-deskclock}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-deskclock} -d ${POSTGRES_DB:-deskclock}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-deskclock}:${POSTGRES_PASSWORD:-deskclock}@db:5432/${POSTGRES_DB:-deskclock}
+      BIND_ADDR: 0.0.0.0:8080
+      COOKIE_SECURE: "false"
+      RUST_LOG: info,tower_http=info,sqlx=warn
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_DEMO_HINT: ${DEMO_HINT:-true}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:
