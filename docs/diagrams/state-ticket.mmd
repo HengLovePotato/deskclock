@@ -1,0 +1,19 @@
+stateDiagram-v2
+    direction LR
+    [*] --> New : request form, phone or email
+    New --> Open : first public reply
+    New --> Pending : reply and set pending
+    New --> Resolved : resolve
+    Open --> Pending : waiting on customer
+    Pending --> Open : customer replies
+    Open --> Resolved : resolve
+    Pending --> Resolved : resolve
+    Resolved --> Open : customer replies or reopen
+    Resolved --> Closed : close, or auto-close after N days
+    Closed --> [*]
+
+    note left of Pending
+        The resolution clock runs only in New and Open.
+        Pending and Resolved record a pause, so
+        time spent waiting on the customer never counts.
+    end note

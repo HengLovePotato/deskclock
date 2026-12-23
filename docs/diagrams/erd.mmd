@@ -1,0 +1,102 @@
+erDiagram
+    users ||--o{ sessions : "signs in with"
+    users |o--o{ tickets : "is assigned"
+    users |o--o{ ticket_messages : "writes (agents)"
+    users |o--o{ ticket_events : "acts in"
+    users |o--o{ canned_responses : "authors"
+    customers ||--o{ tickets : raises
+    tickets ||--|{ ticket_messages : contains
+    tickets ||--o{ ticket_events : "has timeline"
+    tickets ||--o{ ticket_pauses : "clock stopped during"
+    sla_policies ||--o{ tickets : "targets (by priority)"
+
+    users {
+        uuid id PK
+        text email UK "lower-case"
+        text name
+        text password_hash "argon2id"
+        text role "admin | agent"
+        boolean active
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        bytea token_hash UK "SHA-256"
+        timestamptz expires_at
+    }
+    customers {
+        uuid id PK
+        text name
+        text email UK
+        text company
+        text notes
+    }
+    tickets {
+        bigint id PK "starts at 1001"
+        text subject
+        text status "new | open | pending | resolved | closed"
+        text priority "low | normal | high | urgent"
+        text channel "web | email | phone"
+        uuid customer_id FK
+        uuid assignee_id FK
+        timestamptz first_response_due_at "cached"
+        timestamptz first_responded_at
+        boolean first_response_breached
+        timestamptz resolution_due_at "cached, null while paused"
+        timestamptz resolved_at
+        boolean resolution_breached
+        timestamptz closed_at
+    }
+    ticket_messages {
+        uuid id PK
+        bigint ticket_id FK
+        text author_type "agent | customer"
+        uuid author_user_id FK
+        boolean internal
+        text body
+        bigint seq "tie-breaker"
+    }
+    ticket_events {
+        uuid id PK
+        bigint ticket_id FK
+        uuid actor_user_id FK
+        text kind
+        text from_value
+        text to_value
+    }
+    ticket_pauses {
+        uuid id PK
+        bigint ticket_id FK
+        text reason "pending | resolved"
+        timestamptz started_at
+        timestamptz ended_at "null = still paused"
+    }
+    sla_policies {
+        text priority PK
+        int first_response_minutes
+        int resolution_minutes
+        boolean business_hours_only
+    }
+    canned_responses {
+        uuid id PK
+        text title UK "case-insensitive"
+        text body
+        uuid created_by FK
+    }
+    workspace_settings {
+        smallint id PK "always 1"
+        text name
+        text timezone "IANA"
+        smallint at_risk_percent
+        smallint auto_close_days
+    }
+    business_hours {
+        smallint weekday PK "0 = Monday"
+        time opens_at
+        time closes_at
+    }
+    holidays {
+        uuid id PK
+        date day UK
+        text name
+    }

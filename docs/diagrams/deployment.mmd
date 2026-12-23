@@ -1,0 +1,27 @@
+flowchart LR
+    browser["Browser<br/>(desktop or phone)"]
+
+    subgraph host["Docker host · docker compose"]
+        direction LR
+        subgraph webc["web container · nginx:1.29-alpine"]
+            nginx["nginx :80<br/>static React build<br/>CSP + security headers<br/>/api/ → proxy"]
+        end
+        subgraph apic["api container · debian:trixie-slim"]
+            bin["deskclock-api serve :8080<br/>runs migrations on start<br/>auto-close every 10 min"]
+        end
+        subgraph dbc["db container · postgres:16-alpine"]
+            pg[("PostgreSQL :5432<br/>volume db-data")]
+        end
+    end
+
+    browser -- "HTTP(S) :8080 → :80" --> nginx
+    nginx -- "http://api:8080" --> bin
+    bin -- "postgres://db:5432" --> pg
+
+    classDef box fill:#4b4ad6,stroke:#2a2994,color:#fff
+    class nginx,bin box
+    class pg box
+    style host fill:#f6f5f1,stroke:#646a73
+    style webc fill:#efefff,stroke:#3433b8
+    style apic fill:#efefff,stroke:#3433b8
+    style dbc fill:#efefff,stroke:#3433b8

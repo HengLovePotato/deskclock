@@ -1,0 +1,12 @@
+flowchart LR
+    customer(["Customer"])
+    agent(["Agent"])
+    admin(["Admin"])
+    system(("0<br/>Deskclock<br/>help desk"))
+
+    customer -- "request: name, email, subject, message" --> system
+    system -- "ticket number" --> customer
+    agent -- "replies, notes, status changes, assignments" --> system
+    system -- "queues, SLA clocks, conversations, reports" --> agent
+    admin -- "business hours, holidays, SLA policies, team" --> system
+    system -- "compliance reports, team list" --> admin

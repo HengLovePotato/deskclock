@@ -1,0 +1,21 @@
+flowchart TB
+    user["<b>Agent, admin or customer</b><br/><i>[Person]</i>"]
+
+    subgraph boundary["Deskclock"]
+        direction TB
+        web["<b>Web app</b><br/><i>[Container: React 19, TypeScript, Vite, TanStack Query]</i><br/>Queues, conversations, SLA clocks, reports, settings,<br/>public request form. Served as static files by nginx."]
+        api["<b>API</b><br/><i>[Container: Rust, axum 0.8, sqlx 0.9]</i><br/>JSON REST under /api/v1, sessions, state machine,<br/>SLA engine, OpenAPI document, auto-close job"]
+        db[("<b>Database</b><br/><i>[Container: PostgreSQL 16]</i><br/>Users, sessions, customers, tickets, messages,<br/>events, pauses, calendar, policies")]
+    end
+
+    user -- "Uses<br/>[HTTPS]" --> web
+    web -- "fetch /api/v1/*, cookie + X-Deskclock-CSRF<br/>[JSON over HTTPS, same origin]" --> api
+    api -- "Reads and writes<br/>[SQL, sqlx pool]" --> db
+
+    classDef person fill:#3433b8,stroke:#2a2994,color:#fff
+    classDef container fill:#4b4ad6,stroke:#2a2994,color:#fff
+    classDef store fill:#2a2994,stroke:#16191d,color:#fff
+    class user person
+    class web,api container
+    class db store
+    style boundary fill:#f6f5f1,stroke:#646a73,stroke-dasharray: 5 5

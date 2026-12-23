@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor A as Agent
+    participant W as Web app
+    participant API as API (axum)
+    participant DB as PostgreSQL
+
+    W->>API: GET /auth/session
+    API-->>W: 200 {"user": null}
+    A->>W: email + password
+    W->>API: POST /auth/login (X-Deskclock-CSRF: 1)
+    API->>DB: SELECT user by lower-case email
+    alt unknown email
+        API->>API: verify against a dummy hash (same cost)
+        API-->>W: 422 "email or password is incorrect"
+    else wrong password or deactivated
+        API-->>W: 422 "email or password is incorrect"
+    else valid
+        API->>API: 32 random bytes → token, SHA-256 → hash
+        API->>DB: INSERT session (token_hash, expires_at = now() + TTL)
+        API-->>W: 200 user + Set-Cookie deskclock_session (HttpOnly, SameSite=Lax)
+    end
+    W->>API: GET /dashboard (cookie)
+    API->>DB: sessions ⋈ users WHERE token_hash = sha256(cookie) AND not expired AND active
+    API-->>W: 200 dashboard

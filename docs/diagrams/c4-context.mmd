@@ -1,0 +1,18 @@
+flowchart TB
+    customer["<b>Customer</b><br/><i>[Person]</i><br/>Asks for help through the<br/>public request form"]
+    agent["<b>Agent</b><br/><i>[Person]</i><br/>Answers and resolves tickets"]
+    admin["<b>Admin</b><br/><i>[Person]</i><br/>Sets business hours, holidays,<br/>SLA targets and the team"]
+    deskclock["<b>Deskclock</b><br/><i>[Software system]</i><br/>Help desk that tracks first-response and<br/>resolution SLA clocks in business hours"]
+    mail["<b>Team mailbox / phone</b><br/><i>[External, not integrated]</i><br/>Agents log those requests by hand"]
+
+    customer -- "Submits requests<br/>[HTTPS]" --> deskclock
+    agent -- "Works queues and tickets<br/>[HTTPS]" --> deskclock
+    admin -- "Configures the workspace<br/>[HTTPS]" --> deskclock
+    mail -. "copied in by agents" .-> agent
+
+    classDef person fill:#3433b8,stroke:#2a2994,color:#fff
+    classDef system fill:#4b4ad6,stroke:#2a2994,color:#fff
+    classDef external fill:#e7e5e4,stroke:#a8a29e,color:#1c1917
+    class customer,agent,admin person
+    class deskclock system
+    class mail external

@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor A as Agent
+    participant W as Web app
+    participant H as Handler
+    participant S as tickets service
+    participant D as domain (status + sla)
+    participant DB as PostgreSQL
+
+    A->>W: Reply "Could you send a photo?" and set Pending
+    W->>H: POST /tickets/1028/messages {kind: reply, status: pending}
+    H->>S: add_message(actor, 1028, input, now)
+    S->>DB: load calendar, holidays, policies (SlaContext)
+    S->>DB: BEGIN, SELECT ticket FOR UPDATE
+    S->>D: status_after_message(new, Reply, Some(pending))
+    D-->>S: Ok(Some(pending))
+    S->>DB: INSERT ticket_messages (public, agent)
+    S->>D: complete(calendar, created_at, now, 120 min)
+    D-->>S: breached = false, minutes = 35
+    S->>DB: UPDATE first_responded_at, first_response_breached, minutes
+    S->>DB: assign to replying agent + event "assigned"
+    S->>DB: INSERT ticket_pauses (pending, started_at = now)
+    S->>DB: UPDATE status = pending + event "status_changed"
+    S->>D: schedule(calendar, created_at, 960 min, 25%, pauses)
+    D-->>S: (None, None): clock stopped by the open pause
+    S->>DB: UPDATE resolution_due_at = NULL, resolution_at_risk_at = NULL
+    S->>DB: COMMIT
+    H->>S: get(1028)
+    S-->>H: detail (clocks: first response met, resolution paused)
+    H-->>W: 201 TicketDetail
+    W-->>A: Clock card shows "Paused"

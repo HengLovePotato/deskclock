@@ -1,0 +1,28 @@
+flowchart TB
+    web["<b>Web app</b>"]
+    db[("PostgreSQL")]
+
+    subgraph apibox["API (Rust crate deskclock-api)"]
+        direction TB
+        router["<b>http</b><br/>Router, CSRF guard, request ids,<br/>thin handlers + OpenAPI annotations"]
+        authc["<b>auth</b><br/>Argon2id hashing, session tokens,<br/>CurrentUser extractor"]
+        services["<b>services</b><br/>tickets · customers · users · settings<br/>· canned · reports<br/>(transactions + SQL)"]
+        domain["<b>domain</b> (pure, unit-tested)<br/>calendar · sla · status · validation"]
+        jobs["<b>jobs</b><br/>auto-close loop"]
+        openapi["<b>openapi</b><br/>utoipa document"]
+    end
+
+    web --> router
+    router --> authc
+    router --> services
+    router -. "serves" .-> openapi
+    authc --> db
+    services --> domain
+    services --> db
+    jobs --> services
+
+    classDef comp fill:#4b4ad6,stroke:#2a2994,color:#fff
+    classDef pure fill:#dedeff,stroke:#3433b8,color:#16191d
+    class router,authc,services,jobs,openapi comp
+    class domain pure
+    style apibox fill:#f6f5f1,stroke:#646a73,stroke-dasharray: 5 5

@@ -1,0 +1,33 @@
+flowchart LR
+    customer(["Customer"])
+    agent(["Agent / Admin"])
+
+    p1(("1<br/>Authenticate"))
+    p2(("2<br/>Take in<br/>requests"))
+    p3(("3<br/>Work tickets<br/>state machine"))
+    p5(("5<br/>Configure<br/>calendar and<br/>policies"))
+    p6(("6<br/>Report"))
+    p4(("4<br/>Compute<br/>SLA clocks"))
+    p7(("7<br/>Auto-close<br/>job"))
+
+    d1[("D1 users, sessions")]
+    d2[("D2 customers")]
+    d3[("D3 tickets, messages,<br/>events, pauses")]
+    d4[("D4 settings, hours,<br/>holidays, policies")]
+
+    customer <-- "request form / ticket number" --> p2
+    agent <-- "credentials / session cookie" --> p1
+    agent -- "reply, note, status, assign" --> p3
+    agent -- "hours, holidays, targets" --> p5
+    agent <-- "period / dashboard, compliance" --> p6
+
+    p1 <--> d1
+    p2 -- "find or create" --> d2
+    p2 -- "new ticket" --> p4
+    p3 -- "ticket changed" --> p4
+    p5 -- "recompute unclosed" --> p4
+    p5 --> d4
+    d4 -- "calendar, targets" --> p4
+    p4 -- "ticket with due and at-risk instants" --> d3
+    d3 -- "tickets and outcomes" --> p6
+    p7 -- "resolved past N days: close" --> p3
