@@ -88,7 +88,7 @@ impl std::fmt::Display for Status {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum TransitionError {
-    #[error("a {from} ticket can't be moved to {to}")]
+    #[error("can't move a ticket from {from} to {to}")]
     NotAllowed { from: Status, to: Status },
     #[error("the ticket is closed; open a new ticket instead")]
     Closed,

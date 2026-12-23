@@ -27,10 +27,7 @@ fn normalise(pauses: &[Pause]) -> Vec<Pause> {
             match last.end {
                 None => continue, // an open pause swallows everything after it
                 Some(end) if p.start <= end => {
-                    last.end = match p.end {
-                        None => None,
-                        Some(e) => Some(e.max(end)),
-                    };
+                    last.end = p.end.map(|e| e.max(end));
                     continue;
                 }
                 _ => {}
