@@ -5,10 +5,14 @@
 //! deskclock-api migrate   apply pending migrations and exit
 //! deskclock-api seed      wipe the database and load demo data
 //! deskclock-api openapi   print the OpenAPI document as YAML
+//! deskclock-api create-admin <email> <name>
+//!                         add an admin; the password comes from DESKCLOCK_ADMIN_PASSWORD
 //! ```
 
 use anyhow::Context;
-use deskclock_api::{AppState, MIGRATOR, config::Config, jobs, openapi, router, seed};
+use deskclock_api::{
+    AppState, MIGRATOR, config::Config, domain::Role, jobs, openapi, router, seed, services::users,
+};
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::{EnvFilter, fmt};
 
@@ -20,7 +24,7 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     if matches!(command.as_str(), "-h" | "--help" | "help") {
-        println!("usage: deskclock-api [serve|migrate|seed|openapi]");
+        println!("usage: deskclock-api [serve|migrate|seed|openapi|create-admin <email> <name>]");
         return Ok(());
     }
 
@@ -48,6 +52,31 @@ async fn main() -> anyhow::Result<()> {
             let summary = seed::run(&pool, chrono::Utc::now()).await?;
             println!("{summary}");
         }
+        "create-admin" => {
+            MIGRATOR.run(&pool).await.context("running migrations")?;
+            let mut args = std::env::args().skip(2);
+            let (Some(email), Some(name)) = (args.next(), args.next()) else {
+                anyhow::bail!("usage: deskclock-api create-admin <email> <name>");
+            };
+            let password = std::env::var("DESKCLOCK_ADMIN_PASSWORD")
+                .context("set DESKCLOCK_ADMIN_PASSWORD to the new admin's password")?;
+            let input = users::NewUser {
+                email,
+                name,
+                password,
+                role: Role::Admin,
+            };
+            match users::create(&pool, input).await {
+                Ok(user) => println!("Created admin {} <{}>", user.name, user.email),
+                Err(deskclock_api::error::AppError::Validation(errors)) => {
+                    for (field, message) in errors.into_map() {
+                        eprintln!("{field}: {message}");
+                    }
+                    std::process::exit(2);
+                }
+                Err(e) => return Err(anyhow::anyhow!("{e}")),
+            }
+        }
         "serve" => {
             MIGRATOR.run(&pool).await.context("running migrations")?;
             let addr = config.bind_addr;
@@ -61,7 +90,9 @@ async fn main() -> anyhow::Result<()> {
                 .with_graceful_shutdown(shutdown_signal())
                 .await?;
         }
-        other => anyhow::bail!("unknown command {other:?}; try serve, migrate, seed or openapi"),
+        other => anyhow::bail!(
+            "unknown command {other:?}; try serve, migrate, seed, openapi or create-admin"
+        ),
     }
     Ok(())
 }
