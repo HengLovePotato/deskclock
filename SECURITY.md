@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Please **don't** open a public issue. Use GitHub's
-[private vulnerability reporting](https://github.com/YOUR-USERNAME/deskclock/security/advisories/new)
+[private vulnerability reporting](https://github.com/HengLovePotato/deskclock/security/advisories/new)
 and include what you found, how to reproduce it and the impact you expect. You'll get an
 acknowledgement within a few days and a fix or mitigation plan as soon as it's understood.
 Please give us a reasonable time to release a fix before disclosing it.

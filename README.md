@@ -7,7 +7,7 @@
 **A small-team help desk where every ticket carries an SLA clock: first-response and resolution
 targets per priority, counted in your business hours, paused while you wait on the customer.**
 
-[![CI](https://github.com/YOUR-USERNAME/deskclock/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/deskclock/actions/workflows/ci.yml)
+[![CI](https://github.com/HengLovePotato/deskclock/actions/workflows/ci.yml/badge.svg)](https://github.com/HengLovePotato/deskclock/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-b7410e?logo=rust&logoColor=white)
 ![axum](https://img.shields.io/badge/axum-0.8-6e4a7e)
@@ -115,7 +115,7 @@ diagrams, sequence and state diagrams, data flow) and the [decision records](doc
 ### With Docker
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/deskclock.git
+git clone https://github.com/HengLovePotato/deskclock.git
 cd deskclock
 docker compose up --build -d
 docker compose run --rm api seed     # demo data — wipes the database
